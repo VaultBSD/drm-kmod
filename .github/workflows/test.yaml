@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        freebsd_src_ref: ['main', 'stable/15', 'releng/15.2']
+        freebsd_src_ref: ['main', 'stable/15', 'releng/15.1']
         arch: ['x86_64']
 
     steps:
@@ -57,7 +57,7 @@ jobs:
       - name: Compile drm-kmod (full + virtio subset)
         uses: vmactions/freebsd-vm@v1
         with:
-          release: '15'
+          release: '15.1'
           arch: ${{ matrix.arch }}
           usesh: true
           run: |
@@ -87,13 +87,13 @@ jobs:
         uses: actions/cache@v5
         with:
           path: src/.git
-          key: freebsd-src-releng/15.2
+          key: freebsd-src-releng/15.1
 
-      - name: Checkout FreeBSD releng/15.2 source
+      - name: Checkout FreeBSD releng/15.1 source
         uses: actions/checkout@v6
         with:
           repository: freebsd/freebsd-src
-          ref: releng/15.2
+          ref: releng/15.1
           path: src
 
       - name: Checkout FreeBSD ports framework (Mk/Templates/Keywords)
@@ -110,7 +110,7 @@ jobs:
       - name: Build and verify ports and gamma-smoke in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
-          release: '15'
+          release: '15.1'
           arch: x86_64
           usesh: true
           run: |
@@ -120,7 +120,13 @@ jobs:
 
             sh drm-kmod/scripts/test-ports.sh --all \
               --portsdir "$PWD/ports-framework" \
-              --src-base "$PWD/src"
+              --src-base "$PWD/src" \
+              --out-dir /tmp/ci-pkgs
+
+            pkg add -f /tmp/ci-pkgs/virtio-gpu-drm-kmod-*.pkg \
+              /tmp/ci-pkgs/spice-hypr-resize-*.pkg
+            kldload virtio_gpu_drm
+            kldstat | grep -E 'virtio_gpu_drm|drm\.ko|dmabuf'
 
             cc -Wall -Wextra -Werror \
               -I/usr/local/include -I/usr/local/include/libdrm \

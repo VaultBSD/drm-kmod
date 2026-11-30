@@ -4,7 +4,7 @@ CATEGORIES=	x11
 
 MAINTAINER=	skynet.vasyl@gmail.com
 COMMENT=	Follow SPICE display resize events in Hyprland on FreeBSD
-WWW=		https://github.com/skynet-core/drm-kmod
+WWW=		https://github.com/VaultBSD/drm-kmod
 
 LICENSE=	BSD2CLAUSE
 
@@ -13,9 +13,9 @@ LIB_DEPENDS=	libdrm.so:graphics/libdrm
 
 USES=		localbase:ldflags
 USE_GITHUB=	yes
-GH_ACCOUNT=	skynet-core
+GH_ACCOUNT=	VaultBSD
 GH_PROJECT=	drm-kmod
-GH_TAGNAME?=	releng/15.2
+GH_TAGNAME?=	releng/15.1
 
 SUB_FILES=	pkg-message
 
