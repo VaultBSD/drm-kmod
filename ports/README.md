@@ -17,9 +17,9 @@ Keeping kernel modules and userland helpers in separate ports allows
 `virtio-gpu-drm-kmod` to build in minimal kmod jails without pulling in X11 or
 userland libraries.
 
-## Quick Start for Beginners (FreeBSD 15.2 Guest)
+## Quick Start for Beginners (FreeBSD stable/15 Guest)
 
-Follow these steps inside your FreeBSD 15.2 guest as `root` (`su -`) to
+Follow these steps inside your FreeBSD stable/15 guest as `root` (`su -`) to
 download, build, package, install, and verify the ports.
 
 ### 1. Install Prerequisites
@@ -36,7 +36,10 @@ download, build, package, install, and verify the ports.
    ```
 
    If `freebsd-version -k` is newer than `freebsd-version -r`, reboot first
-   (`shutdown -r now`) before building kernel modules.
+   (`shutdown -r now`) before building kernel modules. If your `stable/15` system
+   tracks `/usr/src` via Git rather than pkgbase, clone
+   `https://git.freebsd.org/src.git` (`-b stable/15`) at the commit matching
+   `uname -v` into `/usr/src`.
 
 2. Get the FreeBSD ports framework. If you already have `/usr/ports` on your
    system, skip this step. Otherwise, you can either clone the full ports tree
@@ -64,10 +67,10 @@ download, build, package, install, and verify the ports.
 
 ### 2. Download This Repository
 
-Clone the `releng/15.2` branch of this repository:
+Clone the `stable/15` branch of this repository:
 
 ```sh
-git clone --branch releng/15.2 https://github.com/VaultBSD/drm-kmod.git ~/drm-kmod
+git clone --branch stable/15 https://github.com/VaultBSD/drm-kmod.git ~/drm-kmod
 cd ~/drm-kmod
 ```
 
@@ -219,6 +222,6 @@ Add this directory as a Poudriere overlay to build packages into your own
 repository:
 
 ```sh
-poudriere bulk -j 152amd64 -O /path/to/drm-kmod/ports \
+poudriere bulk -j 15stable-amd64 -O /path/to/drm-kmod/ports \
     graphics/virtio-gpu-drm-kmod x11/spice-hypr-resize
 ```

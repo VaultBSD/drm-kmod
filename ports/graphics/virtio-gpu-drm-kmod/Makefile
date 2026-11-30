@@ -4,7 +4,7 @@ CATEGORIES=	graphics kld
 
 MAINTAINER=	skynet.vasyl@gmail.com
 COMMENT=	VirtIO GPU Direct Rendering Manager (DRM) kernel modules
-WWW=		https://github.com/skynet-core/drm-kmod
+WWW=		https://github.com/VaultBSD/drm-kmod
 
 LICENSE=	BSD2CLAUSE MIT GPLv2
 LICENSE_COMB=	multi
@@ -20,9 +20,9 @@ CONFLICTS_INSTALL=	drm-latest-kmod \
 
 USES=		kmod uidfix
 USE_GITHUB=	yes
-GH_ACCOUNT=	skynet-core
+GH_ACCOUNT=	VaultBSD
 GH_PROJECT=	drm-kmod
-GH_TAGNAME?=	releng/15.2
+GH_TAGNAME?=	stable/15
 
 MAKE_ENV+=	MAKEOBJDIRPREFIX=${WRKSRC}/obj
 MAKE_ARGS+=	KMODS="dmabuf drm virtio" \
