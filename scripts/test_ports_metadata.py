@@ -94,6 +94,16 @@ class PortsMetadataTest(unittest.TestCase):
         res = subprocess.run(["sh", "-n", str(script)], capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stderr)
 
+    def test_ports_script_accepts_all_flag(self) -> None:
+        script = REPO / "scripts/test-ports.sh"
+        res = subprocess.run(
+            ["sh", str(script), "--all", "--portsdir", "/nonexistent"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("Missing ports framework", res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

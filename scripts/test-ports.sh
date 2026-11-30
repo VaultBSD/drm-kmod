@@ -16,7 +16,7 @@ EXTRA_ARGS_FILE=
 
 usage() {
 	cat >&2 <<'EOF'
-Usage: test-ports.sh [--only kmod|userland|all] [--portsdir PATH]
+Usage: test-ports.sh [--all | --only kmod|userland|all] [--portsdir PATH]
                      [--src-base PATH] [--pkg-dbdir PATH] [--out-dir PATH]
                      [--extra-make-arg ARG]...
 EOF
@@ -34,6 +34,10 @@ EXTRA_ARGS_FILE="$TMP_ROOT/extra_args"
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
+	--all)
+		ONLY=all
+		shift
+		;;
 	--only)
 		[ "$#" -ge 2 ] || usage
 		ONLY=$2
