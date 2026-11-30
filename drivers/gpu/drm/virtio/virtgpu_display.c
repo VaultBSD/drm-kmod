@@ -26,6 +26,7 @@
  */
 
 #include <drm/drm_atomic_helper.h>
+#include <drm/drm_color_mgmt.h>
 #include <drm/drm_damage_helper.h>
 #include <drm/drm_edid.h>
 #include <drm/drm_fourcc.h>
@@ -43,6 +44,8 @@
 
 #define XRES_MAX  8192
 #define YRES_MAX  8192
+
+#define VIRTIO_GPU_GAMMA_LUT_SIZE 256
 
 #define drm_connector_to_virtio_gpu_output(x) \
 	container_of(x, struct virtio_gpu_output, conn)
@@ -114,6 +117,18 @@ static void virtio_gpu_crtc_atomic_disable(struct drm_crtc *crtc,
 static int virtio_gpu_crtc_atomic_check(struct drm_crtc *crtc,
 					struct drm_atomic_state *state)
 {
+	struct drm_crtc_state *crtc_state =
+		drm_atomic_get_new_crtc_state(state, crtc);
+
+	if (crtc_state->color_mgmt_changed && crtc_state->gamma_lut &&
+	    drm_color_lut_size(crtc_state->gamma_lut) !=
+	    VIRTIO_GPU_GAMMA_LUT_SIZE) {
+		DRM_DEBUG("invalid gamma LUT size %d (expected %d)\n",
+			  drm_color_lut_size(crtc_state->gamma_lut),
+			  VIRTIO_GPU_GAMMA_LUT_SIZE);
+		return -EINVAL;
+	}
+
 	return 0;
 }
 
@@ -274,6 +289,15 @@ static int vgdev_output_init(struct virtio_gpu_device *vgdev, int index)
 	drm_crtc_init_with_planes(dev, crtc, primary, cursor,
 				  &virtio_gpu_crtc_funcs, NULL);
 	drm_crtc_helper_add(crtc, &virtio_gpu_crtc_helper_funcs);
+	/*
+	 * Expose a stub 256-entry CRTC gamma LUT (legacy gamma_size and atomic
+	 * GAMMA_LUT/GAMMA_LUT_SIZE) so userspace gamma-control clients do not
+	 * fail. VirtIO GPU has no host CRTC LUT command, so LUT updates are
+	 * accepted as no-ops on scanout pixels.
+	 */
+	if (drm_mode_crtc_set_gamma_size(crtc, VIRTIO_GPU_GAMMA_LUT_SIZE) == 0)
+		drm_crtc_enable_color_mgmt(crtc, 0, false,
+					   VIRTIO_GPU_GAMMA_LUT_SIZE);
 
 	drm_connector_init(dev, connector, &virtio_gpu_connector_funcs,
 			   DRM_MODE_CONNECTOR_VIRTUAL);
