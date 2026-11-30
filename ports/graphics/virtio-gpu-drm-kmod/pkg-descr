@@ -1,0 +1,6 @@
+VirtIO GPU Direct Rendering Manager (DRM) kernel modules for FreeBSD guests
+running under QEMU/KVM or UTM.
+
+Provides virtio_gpu_drm.ko together with its matched drm.ko and dmabuf.ko core
+modules, supporting atomic KMS, dumb buffers, virgl 3D acceleration, and Venus
+Vulkan blob resources.

@@ -1,4 +1,4 @@
-name: Test build + kldload
+name: Test build + ports
 
 on:
   - pull_request
@@ -9,7 +9,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  validate:
+    name: Validate scripts, metadata & tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout drm-kmod repository
+        uses: actions/checkout@v6
+
+      - name: Run shellcheck on helper scripts
+        run: |
+          shellcheck -P scripts/qemu scripts/qemu/*.sh
+          shellcheck scripts/test-ports.sh
+
+      - name: Run Python unit tests
+        run: |
+          python3 scripts/qemu/test_helpers.py
+          python3 scripts/test_ports_metadata.py
+
+  build-kmods:
     name: "FreeBSD ${{ matrix.freebsd_src_ref }} — ${{ matrix.arch }}"
     runs-on: ubuntu-latest
     strategy:
@@ -17,11 +34,6 @@ jobs:
       matrix:
         freebsd_src_ref: ['main', 'stable/15', 'releng/15.2']
         arch: ['x86_64']
-        # TODO: Requires FreeBSD 15.1-RELEASE.
-        # include:
-        #   - vm_release: '15.1'
-        #   - freebsd_src_ref: 'release/15.1.0'
-        #     test_kldload: true
 
     steps:
       - name: Checkout drm-kmod repository
@@ -42,10 +54,10 @@ jobs:
           ref: ${{ matrix.freebsd_src_ref }}
           path: src
 
-      - name: Compile drm-kmod
+      - name: Compile drm-kmod (full + virtio subset)
         uses: vmactions/freebsd-vm@v1
         with:
-          release: ${{ matrix.vm_release }}
+          release: '15'
           arch: ${{ matrix.arch }}
           usesh: true
           run: |
@@ -56,20 +68,61 @@ jobs:
 
             make -j$(sysctl -n hw.ncpu) -C drm-kmod
             make -C drm-kmod install
+            test -f /boot/modules/virtio_gpu_drm.ko
 
-      - name: Load DRM drivers
-        if: ${{ matrix.test_kldload == true }}
+            make -C drm-kmod KMODS="dmabuf drm virtio" clean
+            make -j$(sysctl -n hw.ncpu) -C drm-kmod KMODS="dmabuf drm virtio"
+            test -f drm-kmod/virtio/virtio_gpu_drm.ko
+
+  ports:
+    name: FreeBSD ports packaging & userland tools
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout drm-kmod repository
+        uses: actions/checkout@v6
+        with:
+          path: drm-kmod
+
+      - name: Cache FreeBSD source repository
+        uses: actions/cache@v5
+        with:
+          path: src/.git
+          key: freebsd-src-releng/15.2
+
+      - name: Checkout FreeBSD releng/15.2 source
+        uses: actions/checkout@v6
+        with:
+          repository: freebsd/freebsd-src
+          ref: releng/15.2
+          path: src
+
+      - name: Checkout FreeBSD ports framework (Mk/Templates/Keywords)
+        uses: actions/checkout@v6
+        with:
+          repository: freebsd/freebsd-ports
+          path: ports-framework
+          fetch-depth: 1
+          sparse-checkout: |
+            Mk
+            Templates
+            Keywords
+
+      - name: Build and verify ports and gamma-smoke in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
-          release: ${{ matrix.vm_release }}
-          arch: ${{ matrix.arch }}
+          release: '15'
+          arch: x86_64
           usesh: true
           run: |
             set -ex
 
-            # The firmwares are missing, but that's ok, there are no GPU in CI
-            # anyway. The goal is just to check the modules are loadable and
-            # there are no missing symbols.
-            kldload amdgpu i915kms radeonkms
+            env ASSUME_ALWAYS_YES=yes pkg install -y libdrm spice-protocol
 
-            cat /var/log/messages
+            sh drm-kmod/scripts/test-ports.sh --all \
+              --portsdir "$PWD/ports-framework" \
+              --src-base "$PWD/src"
+
+            cc -Wall -Wextra -Werror \
+              -I/usr/local/include -I/usr/local/include/libdrm \
+              drm-kmod/scripts/qemu/gamma-smoke.c \
+              -L/usr/local/lib -ldrm -o /tmp/gamma-smoke
