@@ -11,7 +11,7 @@ concurrency:
 jobs:
   validate:
     name: Validate scripts & tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, podman]
     steps:
       - name: Checkout drm-kmod repository
         uses: actions/checkout@v6
@@ -26,7 +26,7 @@ jobs:
 
   build-kmods:
     name: "FreeBSD ${{ matrix.freebsd_src_ref }} — ${{ matrix.arch }}"
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, podman]
     strategy:
       fail-fast: false
       matrix:
@@ -74,7 +74,7 @@ jobs:
 
   userland-tools:
     name: FreeBSD kmod load & userland tools
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, podman]
     steps:
       - name: Checkout drm-kmod repository
         uses: actions/checkout@v6
