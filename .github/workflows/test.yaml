@@ -1,4 +1,4 @@
-name: Test build + ports
+name: Test build
 
 on:
   - pull_request
@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate scripts, metadata & tests
+    name: Validate scripts & tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout drm-kmod repository
@@ -19,12 +19,10 @@ jobs:
       - name: Run shellcheck on helper scripts
         run: |
           shellcheck -P scripts/qemu scripts/qemu/*.sh
-          shellcheck scripts/test-ports.sh
 
       - name: Run Python unit tests
         run: |
           python3 scripts/qemu/test_helpers.py
-          python3 scripts/test_ports_metadata.py
 
   build-kmods:
     name: "FreeBSD ${{ matrix.freebsd_src_ref }} — ${{ matrix.arch }}"
@@ -74,8 +72,8 @@ jobs:
             make -j$(sysctl -n hw.ncpu) -C drm-kmod KMODS="dmabuf drm virtio"
             test -f drm-kmod/virtio/virtio_gpu_drm.ko
 
-  ports:
-    name: FreeBSD ports packaging & userland tools
+  userland-tools:
+    name: FreeBSD kmod load & userland tools
     runs-on: ubuntu-latest
     steps:
       - name: Checkout drm-kmod repository
@@ -96,18 +94,7 @@ jobs:
           ref: releng/15.1
           path: src
 
-      - name: Checkout FreeBSD ports framework (Mk/Templates/Keywords)
-        uses: actions/checkout@v6
-        with:
-          repository: freebsd/freebsd-ports
-          path: ports-framework
-          fetch-depth: 1
-          sparse-checkout: |
-            Mk
-            Templates
-            Keywords
-
-      - name: Build and verify ports and gamma-smoke in FreeBSD VM
+      - name: Build kmods, load virtio_gpu_drm and build gamma-smoke in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
           release: '15.1'
@@ -116,15 +103,13 @@ jobs:
           run: |
             set -ex
 
-            env ASSUME_ALWAYS_YES=yes pkg install -y libdrm spice-protocol
+            env ASSUME_ALWAYS_YES=yes pkg install -y libdrm
 
-            sh drm-kmod/scripts/test-ports.sh --all \
-              --portsdir "$PWD/ports-framework" \
-              --src-base "$PWD/src" \
-              --out-dir /tmp/ci-pkgs
+            export SYSDIR=$PWD/src/sys
+            test -d "$SYSDIR"
 
-            pkg add -f /tmp/ci-pkgs/virtio-gpu-drm-kmod-*.pkg \
-              /tmp/ci-pkgs/spice-hypr-resize-*.pkg
+            make -j$(sysctl -n hw.ncpu) -C drm-kmod
+            make -C drm-kmod install
             kldload virtio_gpu_drm
             kldstat | grep -E 'virtio_gpu_drm|drm\.ko|dmabuf'
 

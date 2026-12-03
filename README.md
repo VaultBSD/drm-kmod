@@ -2,6 +2,8 @@
 
 The DRM drivers ported from Linux to FreeBSD using *linuxkpi*.
 
+The FreeBSD ports for the virtio-gpu DRM module and the SPICE Hyprland resize helper (`graphics/virtio-gpu-drm-kmod`, `x11/spice-hypr-resize`) now live in the [VaultBSD/ports](https://ports.vaultbsd.org/README.md) tree. They are built with poudriere and published to the VaultBSD pkg repository. To build the modules directly from source, follow the instructions below.
+
 ## Installing from sources
 
 ### Requirements
