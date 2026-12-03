@@ -1,2 +1,0 @@
-SPICE agent and DRM hotplug listener that dynamically applies QEMU/virt-manager
-window resize modes to a FreeBSD Hyprland session.
