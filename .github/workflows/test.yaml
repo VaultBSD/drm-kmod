@@ -18,6 +18,7 @@ jobs:
 
       - name: Run shellcheck on helper scripts
         run: |
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
           shellcheck -P scripts/qemu scripts/qemu/*.sh
 
       - name: Run Python unit tests
