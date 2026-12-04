@@ -18,16 +18,24 @@ jobs:
 
       - name: Run shellcheck on helper scripts
         run: |
-          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends shellcheck
+          fi
           shellcheck -P scripts/qemu scripts/qemu/*.sh
 
       - name: Run Python unit tests
         run: |
+          if ! command -v python3 >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3
+          fi
           python3 scripts/qemu/test_helpers.py
 
   build-kmods:
     name: "FreeBSD ${{ matrix.freebsd_src_ref }} — ${{ matrix.arch }}"
-    runs-on: [self-hosted, linux, podman]
+    runs-on: [self-hosted, linux, podman, kvm]
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +83,8 @@ jobs:
 
   userland-tools:
     name: FreeBSD kmod load & userland tools
-    runs-on: [self-hosted, linux, podman]
+    runs-on: [self-hosted, linux, podman, kvm]
+    timeout-minutes: 180
     steps:
       - name: Checkout drm-kmod repository
         uses: actions/checkout@v6
@@ -104,7 +113,7 @@ jobs:
           run: |
             set -ex
 
-            env ASSUME_ALWAYS_YES=yes pkg install -y libdrm
+            pkg info -e libdrm >/dev/null 2>&1 || env ASSUME_ALWAYS_YES=yes pkg install -y libdrm
 
             export SYSDIR=$PWD/src/sys
             test -d "$SYSDIR"
