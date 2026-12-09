@@ -398,6 +398,29 @@ static inline uint64_t amdgpu_gmc_sign_extend(uint64_t addr)
 	return addr;
 }
 
+/**
+ * amdgpu_gmc_aper_in_dmap - is the whole VRAM aperture covered by the DMAP?
+ *
+ * @gmc: amdgpu_gmc pointer
+ *
+ * LinuxKPI implements arch_io_{reserve,free}_memtype_wc() by retyping the
+ * aperture's direct-map (DMAP) alias with pmap_change_attr().  Recent AMD GPUs
+ * may place the framebuffer BAR above the top of RAM, outside the DMAP: there
+ * is no alias to retype there, pmap_change_attr() fails, and PHYS_TO_DMAP()
+ * trips a KASSERT on INVARIANTS kernels.  Callers skip the reservation/free in
+ * that case; per-buffer ioremap_wc() mappings still provide write-combining.
+ *
+ * Always true on Linux (and non-DMAP builds) so the reservation is attempted
+ * as usual.  PHYS_IN_DMAP is resolved where this macro is expanded.
+ */
+#if defined(__FreeBSD__) && defined(__amd64__)
+#define amdgpu_gmc_aper_in_dmap(gmc) \
+	(PHYS_IN_DMAP((gmc)->aper_base) && \
+	 PHYS_IN_DMAP((gmc)->aper_base + (gmc)->aper_size - 1))
+#else
+#define amdgpu_gmc_aper_in_dmap(gmc)	true
+#endif
+
 int amdgpu_gmc_pdb0_alloc(struct amdgpu_device *adev);
 void amdgpu_gmc_get_pde_for_bo(struct amdgpu_bo *bo, int level,
 			       uint64_t *addr, uint64_t *flags);

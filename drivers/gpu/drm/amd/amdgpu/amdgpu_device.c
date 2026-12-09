@@ -4738,7 +4738,9 @@ static void amdgpu_device_unmap_mmio(struct amdgpu_device *adev)
 	/* Memory manager related */
 	if (!adev->gmc.xgmi.connected_to_cpu && !adev->gmc.is_app_apu) {
 		arch_phys_wc_del(adev->gmc.vram_mtrr);
-		arch_io_free_memtype_wc(adev->gmc.aper_base, adev->gmc.aper_size);
+		if (amdgpu_gmc_aper_in_dmap(&adev->gmc))
+			arch_io_free_memtype_wc(adev->gmc.aper_base,
+					adev->gmc.aper_size);
 	}
 }
 
