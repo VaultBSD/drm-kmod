@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        freebsd_src_ref: ['main', 'stable/15', 'releng/15.1']
+        freebsd_src_ref: [ 'stable/15', 'releng/15.1', 'releng/15.2']
         arch: ['x86_64']
 
     steps:
